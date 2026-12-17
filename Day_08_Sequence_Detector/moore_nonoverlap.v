@@ -33,7 +33,10 @@ begin
            else
                state <= 2;
 
-        4: state <= 0;
+        4: if(din)
+               state <= 1;
+           else
+               state <= 0;
 
         default: state <= 0;
 
