@@ -1,0 +1,98 @@
+
+`timescale 1ns/1ps
+
+module edge_detector_tb;
+
+    reg clk;
+    reg rst;
+    reg signal_in;
+
+    wire rising_edge;
+    wire falling_edge;
+
+    integer errors;
+
+    edge_detector uut (
+        .clk(clk),
+        .rst(rst),
+        .signal_in(signal_in),
+        .rising_edge(rising_edge),
+        .falling_edge(falling_edge)
+    );
+
+    always #5 clk = ~clk;
+
+    task check_output;
+        input expected_rising;
+        input expected_falling;
+        begin
+            @(posedge clk);
+            #1;
+
+            if (rising_edge !== expected_rising ||
+                falling_edge !== expected_falling) begin
+
+                $display("FAIL: Input=%b Rising=%b Falling=%b",
+                         signal_in, rising_edge, falling_edge);
+
+                errors = errors + 1;
+            end
+            else begin
+                $display("PASS: Input=%b Rising=%b Falling=%b",
+                         signal_in, rising_edge, falling_edge);
+            end
+        end
+    endtask
+
+    initial begin
+        clk = 0;
+        rst = 1;
+        signal_in = 0;
+        errors = 0;
+
+        $dumpfile("edge_detector.vcd");
+        $dumpvars(0, edge_detector_tb);
+
+        repeat (2) @(posedge clk);
+        @(negedge clk);
+        rst = 0;
+
+        // No edge
+        signal_in = 0;
+        check_output(0, 0);
+
+        // Rising edge
+        @(negedge clk);
+        signal_in = 1;
+        check_output(1, 0);
+
+        // No new edge
+        check_output(0, 0);
+
+        // Falling edge
+        @(negedge clk);
+        signal_in = 0;
+        check_output(0, 1);
+
+        // No new edge
+        check_output(0, 0);
+
+        // Another rising edge
+        @(negedge clk);
+        signal_in = 1;
+        check_output(1, 0);
+
+        // Another falling edge
+        @(negedge clk);
+        signal_in = 0;
+        check_output(0, 1);
+
+        if (errors == 0)
+            $display("\nALL EDGE DETECTOR TESTS PASSED");
+        else
+            $display("\nEDGE DETECTOR TESTS FAILED: %0d errors", errors);
+
+        $finish;
+    end
+
+endmodule
